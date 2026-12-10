@@ -6,13 +6,14 @@ import {
   ImageIcon,
   MessageSquare,
   Mic,
+  MicOff,
   Paperclip,
   Presentation,
   SendHorizontal,
   X,
   Zap,
 } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import sendMessage from "../features/sendMessage";
 import { useDispatch, useSelector } from "react-redux";
 import { addMessage, setArtifacts, setIsLoading } from "../redux/messageSlice";
@@ -30,6 +31,9 @@ const ChatInput = () => {
   const [value, setValue] = useState("");
   const [selectedAgent, setSelectedAgent] = useState("Auto");
   const [selectedFile, setSelectedFile] = useState(null);
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef(null);
+
   const fileRef = useRef(null);
 
   const dispatch = useDispatch();
@@ -37,6 +41,52 @@ const ChatInput = () => {
   const { selectedConversation } = useSelector((state) => state.conversation);
   const { messages, isLoading } = useSelector((state) => state.message);
   const isSendDisabled = !value.trim() || isLoading;
+
+  useEffect(() => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      console.error("Speech recognition is not supported in this browser.");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.language = "en-US";
+    recognition.interimResults = true;
+    recognition.continuous = true;
+
+    recognition.onresult = (event) => {
+      let transcript = "";
+
+      for (let i = event?.resultIndex; i < event?.results?.length; i++) {
+        transcript += event?.results[i][0]?.transcript;
+      }
+
+      setValue(transcript);
+    };
+
+    recognition.onend = () => {
+      setListening(false);
+    };
+
+    recognitionRef.current = recognition;
+  }, []);
+
+  const toggleMic = () => {
+    if (!recognitionRef.current) {
+      alert("Speech recognition is not supported.");
+    }
+
+    if (listening) {
+      recognitionRef.current.stop();
+      setListening(false);
+    } else {
+      recognitionRef.current.start();
+      setListening(true);
+    }
+  };
 
   const handleSendMessage = async () => {
     dispatch(setIsLoading(true));
@@ -234,8 +284,11 @@ const ChatInput = () => {
           >
             <Paperclip size={22} />
           </button>
-          <button className="flex items-center justify-centesr w-8 h-8 rounded-lg text-slate-600 hover:text-slate-200 border border-transparent transition-all duration-150 bg-transparent cursor-pointer">
-            <Mic size={22} />
+          <button
+            onClick={toggleMic}
+            className={`flex items-center justify-centesr w-8 h-8 rounded-lg border border-transparent transition-all duration-150 bg-transparent cursor-pointer ${listening ? "text-red-400" : "text-slate-600 hover:text-white"}`}
+          >
+            {listening ? <Mic size={22} /> : <MicOff size={22} />}
           </button>
         </div>
       </div>
