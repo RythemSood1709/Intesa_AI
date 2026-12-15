@@ -45,5 +45,5 @@ app.get("/", (req, res) => {
 });
 
 app.listen(port, () => {
-  console.log(`Gateway is running on port ${port}`);
+  console.log(`Gateway V5 is running on port ${port}`);
 });
